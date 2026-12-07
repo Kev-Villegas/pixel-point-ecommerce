@@ -1,25 +1,18 @@
 import { Skeleton } from "@/app/_components/ui/skeleton";
-import { Card, CardContent } from "@/app/_components/ui/card";
 
 export function SkeletonCard() {
   return (
-    <Card className="w-full overflow-hidden sm:max-w-[220px]">
-      <div className="aspect-square w-full">
-        <Skeleton className="h-full w-full" />
+    <div className="flex w-full flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white">
+      <Skeleton className="aspect-square w-full rounded-none" />
+      <div className="flex flex-col gap-2 border-t border-gray-100 p-2.5 sm:p-3">
+        <Skeleton className="h-3 w-1/3" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-2/3" />
+        <div className="flex items-end justify-between pt-1">
+          <Skeleton className="h-5 w-1/2" />
+          <Skeleton className="h-9 w-9 rounded-full" />
+        </div>
       </div>
-      <CardContent className="flex h-[130px] flex-col justify-between p-2">
-        <div className="space-y-2">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-6 w-1/3" />
-          <div className="flex gap-1">
-            <Skeleton className="h-9 w-9 rounded-full" />
-            <Skeleton className="h-9 w-9 rounded-full" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    </div>
   );
 }

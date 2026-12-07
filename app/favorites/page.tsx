@@ -1,58 +1,73 @@
 "use client";
 
+import Link from "next/link";
+import { Heart } from "lucide-react";
 import ProductCard from "@/app/_components/ProductCard";
+import ProductGrid, {
+  ProductGridSkeleton,
+} from "@/app/_components/ProductGrid";
 import { useFavorites } from "@/app/_hooks/useFavorites";
-import { SkeletonCard } from "@/app/_components/SkeletonCard";
+
+function Title() {
+  return (
+    <h1 className="mb-4 text-xl font-bold text-gray-900 md:text-3xl">
+      Mis favoritos
+    </h1>
+  );
+}
 
 export default function FavoritesPage() {
   const { favorites, isLoading, error, mutate } = useFavorites();
 
   if (isLoading) {
     return (
-      <main className="container mx-auto min-h-[80vh] px-4 py-8">
-        <h1 className="mb-8 mt-4 text-center text-3xl font-semibold">
-          Mis Favoritos
-        </h1>
-        <div className="grid grid-cols-1 justify-items-center gap-3 sm:grid-cols-2 sm:justify-items-stretch md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-7">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <SkeletonCard key={index} />
-          ))}
-        </div>
-      </main>
+      <section className="mx-auto w-full max-w-screen-2xl px-4 py-5 md:px-10 md:py-8">
+        <Title />
+        <ProductGridSkeleton count={6} />
+      </section>
     );
   }
 
   if (error) {
     return (
-      <main className="container mx-auto flex min-h-[80vh] flex-col items-center justify-center px-4 py-8">
-        <p className="text-red-500">Error cargando favoritos.</p>
+      <section className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-8 text-center">
+        <p className="text-red-600">Error cargando favoritos.</p>
         <button
           onClick={() => mutate()}
-          className="mt-4 rounded-lg bg-primary px-4 py-2 text-primary-foreground"
+          className="mt-4 h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground"
         >
           Reintentar
         </button>
-      </main>
+      </section>
     );
   }
 
   if (favorites.length === 0) {
     return (
-      <main className="container mx-auto flex min-h-[80vh] flex-col items-center justify-center px-4 py-8">
-        <h1 className="mb-2 text-2xl font-semibold">Mis Favoritos</h1>
-        <p className="text-muted-foreground">
-          No tienes productos en favoritos aún.
+      <section className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-8 text-center">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-sm">
+          <Heart className="h-8 w-8 text-muted-foreground" />
+        </div>
+        <h1 className="mb-1 text-xl font-bold text-gray-900">
+          Todavía no tenés favoritos
+        </h1>
+        <p className="max-w-xs text-sm text-muted-foreground">
+          Tocá el corazón de un producto para guardarlo acá.
         </p>
-      </main>
+        <Link
+          href="/productos"
+          className="mt-6 flex h-11 items-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground"
+        >
+          Explorar productos
+        </Link>
+      </section>
     );
   }
 
   return (
-    <main className="container mx-auto min-h-[80vh] px-4 py-8">
-      <h1 className="mb-8 mt-4 text-center text-3xl font-semibold">
-        Mis Favoritos
-      </h1>
-      <div className="grid grid-cols-1 justify-items-center gap-3 sm:grid-cols-2 sm:justify-items-stretch md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-7">
+    <section className="mx-auto w-full max-w-screen-2xl px-4 py-5 md:px-10 md:py-8">
+      <Title />
+      <ProductGrid>
         {favorites.map((product) => (
           <ProductCard
             key={product.id}
@@ -62,7 +77,7 @@ export default function FavoritesPage() {
             }}
           />
         ))}
-      </div>
-    </main>
+      </ProductGrid>
+    </section>
   );
 }

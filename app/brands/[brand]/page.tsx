@@ -37,9 +37,9 @@ export default async function BrandPage(props: {
   }));
 
   return (
-    <div className="container my-8 px-5 md:px-10">
-      <h1 className="mb-4 text-3xl font-bold">
-        {capitalizeFirstLetter(brand)}
+    <div className="mx-auto w-full max-w-screen-2xl px-4 py-5 md:px-10 md:py-8">
+      <h1 className="mb-4 text-xl font-bold text-gray-900 md:text-3xl">
+        {capitalizeFirstLetter(decodeURIComponent(brand))}
       </h1>
       <ProductByBrandList products={productsFormatted} />
     </div>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import React from "react";
 import { Toaster } from "react-hot-toast";
@@ -6,6 +6,7 @@ import Header from "./_components/Header";
 import Footer from "./_components/Footer";
 import SessionWrapper from "./_components/SessionWrapper";
 import AuthModal from "./_components/auth/AuthModal";
+import WhatsAppButton from "./_components/WhatsAppButton";
 import "./globals.css";
 import Script from "next/script";
 
@@ -92,6 +93,13 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#ffffff",
+};
+
 const pixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
 export default function RootLayout({
@@ -150,6 +158,7 @@ export default function RootLayout({
             <main className="flex-1">{children}</main>
             <AuthModal />
             <Footer />
+            <WhatsAppButton />
           </React.StrictMode>
           <Toaster
             position="top-center"

@@ -186,7 +186,7 @@ const ProductDetailsPage = () => {
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Imagen principal y miniaturas */}
           <div className="flex flex-col">
-            <div className="relative h-[400px] w-full overflow-hidden rounded-lg bg-gray-100">
+            <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100 md:aspect-auto md:h-[400px]">
               <Skeleton className="h-full w-full" />
             </div>
             <div className="mt-4 flex flex-wrap justify-start gap-2">
@@ -269,10 +269,10 @@ const ProductDetailsPage = () => {
   };
 
   return (
-    <div className="m-2 mx-auto max-w-7xl bg-white px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl bg-white px-4 pb-28 pt-4 sm:px-6 md:pb-8 md:pt-8 lg:px-8">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="flex flex-col">
-          <div className="relative h-[400px] w-full overflow-hidden rounded-lg">
+          <div className="relative aspect-square w-full overflow-hidden rounded-lg md:aspect-auto md:h-[400px]">
             <LazyMotion features={domAnimation}>
               <AnimatePresence mode="wait">
                 <m.div
@@ -287,6 +287,8 @@ const ProductDetailsPage = () => {
                     src={selectedImage || "/placeholder.png"}
                     alt={name}
                     fill
+                    priority
+                    sizes="(max-width: 767px) 100vw, 50vw"
                     className="object-contain"
                   />
                 </m.div>
@@ -294,27 +296,36 @@ const ProductDetailsPage = () => {
             </LazyMotion>
           </div>
 
-          <div className="mt-4 flex flex-wrap justify-start gap-2">
+          <div className="hide-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
             {images.map((image: PrismaImage, index: number) => (
-              <Image
+              <button
                 key={index}
-                src={image.url}
-                alt={`Imagen ${index + 1} de ${name}`}
-                width={80}
-                height={80}
-                className={`cursor-pointer rounded border object-cover transition-all duration-100 hover:scale-105 hover:shadow ${
+                type="button"
+                onClick={() => setSelectedImage(image.url)}
+                aria-label={`Ver imagen ${index + 1}`}
+                aria-current={selectedImage === image.url}
+                className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-white transition-colors md:h-20 md:w-20 ${
                   selectedImage === image.url
                     ? "border-primary"
-                    : "border-gray-300"
-                } hover:border-primary`}
-                onClick={() => setSelectedImage(image.url)}
-              />
+                    : "border-gray-200 hover:border-gray-400"
+                }`}
+              >
+                <Image
+                  src={image.url}
+                  alt={`Imagen ${index + 1} de ${name}`}
+                  fill
+                  sizes="80px"
+                  className="object-contain p-1"
+                />
+              </button>
             ))}
           </div>
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold text-gray-800">{name}</h1>
+          <h1 className="mb-1 text-2xl font-bold leading-tight text-gray-900 md:text-3xl">
+            {name}
+          </h1>
           <p className="flex items-center gap-[3px] text-sm text-gray-500">
             {brand}
             <BadgeCheck className="mt-[1px] h-4 w-4 font-bold text-blue-700" />
@@ -332,7 +343,7 @@ const ProductDetailsPage = () => {
           >
             {stock > 0 ? "En stock" : "Agotado"}
           </p>
-          <div className="mt-4 flex gap-3">
+          <div className="mt-4 hidden gap-3 md:flex">
             {stock > 0 && (
               <Button
                 variant="default"
@@ -367,7 +378,7 @@ const ProductDetailsPage = () => {
       </div>
 
       <div className="mt-10">
-        <h2 className="text-2xl font-bold text-gray-800">
+        <h2 className="text-xl font-bold text-gray-800 md:text-2xl">
           Especificaciones Técnicas
         </h2>
         <Card className="mt-4 px-4 py-4">
@@ -399,10 +410,15 @@ const ProductDetailsPage = () => {
                 const Icon = getIconByKey(key);
                 const label = getLabelByKey(key);
                 return (
-                  <li key={key} className="flex space-x-2">
-                    <Icon className="text-primary" />
-                    <span className="font-medium capitalize">{label}:</span>
-                    <span>{value}</span>
+                  <li
+                    key={key}
+                    className="flex items-start gap-2 text-sm md:text-base"
+                  >
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0">
+                      <span className="font-medium capitalize">{label}:</span>{" "}
+                      <span className="break-words">{value}</span>
+                    </span>
                   </li>
                 );
               });
@@ -420,6 +436,33 @@ const ProductDetailsPage = () => {
         brand={product.brand}
         excludeId={product.id}
       />
+
+      {/* Mobile sticky buy bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden">
+        {stock > 0 ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isAdding}
+              aria-label="Añadir al carrito"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-300 text-gray-900 active:bg-gray-100 disabled:opacity-50"
+            >
+              <ShoppingCart className="h-5 w-5" />
+            </button>
+            <Button
+              className="h-12 flex-1 rounded-xl text-base font-semibold"
+              onClick={handleBuyNow}
+            >
+              Comprar · ${price.toLocaleString("es-AR")}
+            </Button>
+          </div>
+        ) : (
+          <p className="flex h-12 items-center justify-center rounded-xl bg-gray-100 text-sm font-medium text-gray-600">
+            Producto agotado
+          </p>
+        )}
+      </div>
     </div>
   );
 };

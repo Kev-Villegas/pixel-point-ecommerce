@@ -1,6 +1,6 @@
 "use client";
 
-import { Label } from "@/app/_components/ui/label";
+import { ArrowUpDown } from "lucide-react";
 import { useFilterStore } from "@/store/useFilterStore";
 import {
   Select,
@@ -9,12 +9,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/_components/ui/select";
+import { cn } from "@/app/_lib/utils";
 
 interface FilterProductsByProps {
-  onChange: (order: "asc" | "desc", filterBy: "price" | "name") => void;
+  onChange?: (order: "asc" | "desc", filterBy: "price" | "name") => void;
+  className?: string;
 }
 
-export default function FilterProductsBy({ onChange }: FilterProductsByProps) {
+export default function FilterProductsBy({
+  onChange,
+  className,
+}: FilterProductsByProps) {
   const { selectedOption, selectedFilter, setFilter } = useFilterStore();
 
   const handleChange = (value: string) => {
@@ -23,26 +28,30 @@ export default function FilterProductsBy({ onChange }: FilterProductsByProps) {
       "asc" | "desc",
     ];
     setFilter(filterBy, order);
-    onChange(order, filterBy);
+    onChange?.(order, filterBy);
   };
 
   return (
-    <div className="mb-4">
-      <Label>Ordenar Por</Label>
-      <Select
-        value={`${selectedFilter}-${selectedOption}`}
-        onValueChange={handleChange}
+    <Select
+      value={`${selectedFilter}-${selectedOption}`}
+      onValueChange={handleChange}
+    >
+      <SelectTrigger
+        aria-label="Ordenar por"
+        className={cn(
+          "h-9 w-auto shrink-0 gap-1.5 rounded-full border-gray-200 bg-white px-3 text-sm font-medium shadow-none",
+          className,
+        )}
       >
-        <SelectTrigger className="w-[280px]">
-          <SelectValue placeholder="Ordenar Por" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="price-asc">Precio: Bajo a Alto</SelectItem>
-          <SelectItem value="price-desc">Precio: Alto a Bajo</SelectItem>
-          <SelectItem value="name-asc">Nombre: A - Z</SelectItem>
-          <SelectItem value="name-desc">Nombre: Z - A</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
+        <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+        <SelectValue placeholder="Ordenar" />
+      </SelectTrigger>
+      <SelectContent align="end">
+        <SelectItem value="price-asc">Menor precio</SelectItem>
+        <SelectItem value="price-desc">Mayor precio</SelectItem>
+        <SelectItem value="name-asc">Nombre: A - Z</SelectItem>
+        <SelectItem value="name-desc">Nombre: Z - A</SelectItem>
+      </SelectContent>
+    </Select>
   );
 }

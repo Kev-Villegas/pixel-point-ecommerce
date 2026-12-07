@@ -7,7 +7,6 @@ import UserDropDownMenu from "./UserDropDownMenu";
 import BurgerButton from "./BurgerButton";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,73 +14,89 @@ import {
   DropdownMenuTrigger,
 } from "@/app/_components/ui/dropdown-menu";
 import { useAuthModal } from "@/app/_hooks/useAuthModal";
-import { ALL_BRANDS, PRODUCT_CATEGORIES } from "../_utils/categories";
+import { PRODUCT_CATEGORIES } from "../_utils/categories";
 
 export default function Header() {
-  // Flatten brands for mobile menu compatibility
-  // For now, passing all unique brands to BurgerButton to keep it working
   const { openModal } = useAuthModal();
+  const { data: session } = useSession();
 
-  const { data: session, status } = useSession();
-
-  useEffect(() => {}, [session, status]);
+  const userButton =
+    session && session.user?.email ? (
+      <UserDropDownMenu session={session} />
+    ) : (
+      <button
+        type="button"
+        onClick={() => openModal("signin")}
+        className="flex h-10 w-10 items-center justify-center rounded-full text-gray-800 transition-colors hover:bg-gray-100 hover:text-primary"
+        aria-label="Iniciar sesión"
+      >
+        <User className="h-6 w-6" />
+      </button>
+    );
 
   return (
-    <header className="bg-white px-5 shadow-md md:px-10">
-      <div className="mx-auto py-4">
-        <div className="mb-2 flex items-center justify-between">
-          <div className="mr-2 md:hidden">
-            <BurgerButton brands={ALL_BRANDS} />
+    <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+      <div className="mx-auto w-full max-w-screen-2xl px-4 md:px-10">
+        {/* Top row */}
+        <div className="flex items-center gap-2 py-2 md:gap-6 md:py-3">
+          <div className="-ml-2 md:hidden">
+            <BurgerButton />
           </div>
-          <Link
-            href="/"
-            className="mx-7 hidden text-2xl font-bold text-primary md:block"
-          >
-            <Image src={"/logo.svg"} alt="logo" width={90} height={90} />
+
+          <Link href="/" aria-label="Pixel Point - Inicio" className="shrink-0">
+            <Image
+              src="/logo.svg"
+              alt="Pixel Point"
+              width={90}
+              height={36}
+              priority
+              className="h-8 w-auto md:h-9"
+            />
           </Link>
+
+          {/* Desktop search inline */}
+          <div className="hidden flex-1 md:block md:max-w-2xl">
+            <SearchInput />
+          </div>
+
+          <div className="ml-auto flex items-center gap-1">
+            {userButton}
+            <CartInfo />
+          </div>
+        </div>
+
+        {/* Mobile search: full width, always visible */}
+        <div className="pb-3 md:hidden">
           <SearchInput />
         </div>
-        <div className="flex items-center justify-between">
-          <nav className="hidden space-x-6 text-sm font-medium text-gray-700 md:flex">
-            {PRODUCT_CATEGORIES.filter((c) => c.brands.length > 0).map(
-              (category) => (
-                <DropdownMenu key={category.name}>
-                  <DropdownMenuTrigger className="flex items-center gap-1 hover:text-primary focus:outline-none">
-                    {category.name} <ChevronDown className="h-4 w-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {category.brands.map((brand) => (
-                      <DropdownMenuItem key={brand} asChild>
-                        <Link
-                          href={`/brands/${brand}`}
-                          className="w-full cursor-pointer hover:bg-gray-100"
-                        >
-                          {brand}
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ),
-            )}
-          </nav>
-          <div className="flex w-full items-center justify-between md:justify-end md:space-x-4">
-            <CartInfo />
-            {session && session.user?.email ? (
-              <UserDropDownMenu session={session} />
-            ) : (
-              <div
-                onClick={() => openModal("signin")}
-                className="cursor-pointer transition-colors hover:text-primary"
-                role="button"
-                tabIndex={0}
-              >
-                <User className="h-6 w-6" />
-                <span className="sr-only">Login</span>
-              </div>
-            )}
-          </div>
-        </div>
+
+        {/* Desktop category nav */}
+        <nav className="hidden items-center gap-6 pb-3 text-sm font-medium text-gray-700 md:flex">
+          {PRODUCT_CATEGORIES.filter((c) => c.brands.length > 0).map(
+            (category) => (
+              <DropdownMenu key={category.name}>
+                <DropdownMenuTrigger className="flex items-center gap-1 hover:text-primary focus:outline-none">
+                  {category.name} <ChevronDown className="h-4 w-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  {category.brands.map((brand) => (
+                    <DropdownMenuItem key={brand} asChild>
+                      <Link
+                        href={`/brands/${brand}`}
+                        className="w-full cursor-pointer hover:bg-gray-100"
+                      >
+                        {brand}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ),
+          )}
+          <Link href="/productos" className="hover:text-primary">
+            Ver todo
+          </Link>
+        </nav>
       </div>
     </header>
   );

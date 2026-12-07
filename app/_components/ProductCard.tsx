@@ -6,18 +6,22 @@ import { useState } from "react";
 import { useLikes } from "@/app/_hooks/useLikes";
 import { useCartStore } from "@/store/useCartStore";
 import { ProductBase, CartProduct } from "@/types/types";
-import { BadgeCheck, ShoppingBag, Heart } from "lucide-react";
-import { Card, CardContent } from "@/app/_components/ui/card";
+import { BadgeCheck, Heart, Plus, Check } from "lucide-react";
 import { fbq } from "../_utils/pixel";
-import { useRouter } from "next/navigation";
 import { useAuthModal } from "../_hooks/useAuthModal";
+import { cn } from "../_lib/utils";
 
 interface ProductCardProps extends ProductBase {
   onUnfavorite?: () => void;
+  /** Mark the image as priority (above-the-fold cards only). */
+  priority?: boolean;
+  className?: string;
 }
 
 export default function ProductCard({
   onUnfavorite,
+  priority = false,
+  className,
   ...productProps
 }: ProductCardProps) {
   const { id, name, brand, price, images, stock } = productProps;
@@ -25,14 +29,16 @@ export default function ProductCard({
   const [isAdding, setIsAdding] = useState(false);
   const { likedProductIds, mutate } = useLikes();
   const [likeLoading, setLikeLoading] = useState(false);
-  const router = useRouter();
   const { openModal } = useAuthModal();
 
   const isLiked = likedProductIds.includes(id);
+  const inStock = stock > 0;
+  const href = `/productos/${id}`;
 
   const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
     e.stopPropagation();
-    if (isAdding || stock < 1) return;
+    if (isAdding || !inStock) return;
     setIsAdding(true);
     const itemToAdd: CartProduct = {
       ...productProps,
@@ -45,10 +51,11 @@ export default function ProductCard({
       value: itemToAdd.price,
       currency: "ARS",
     });
-    setTimeout(() => setIsAdding(false), 800);
+    setTimeout(() => setIsAdding(false), 1200);
   };
 
   const toggleLike = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
     e.stopPropagation();
     if (likeLoading) return;
     setLikeLoading(true);
@@ -76,98 +83,100 @@ export default function ProductCard({
     }
   };
 
-  const handleCardClick = () => {
-    router.push(`/productos/${id}`);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Enter" || e.key === " ") {
-      if (e.target === e.currentTarget) {
-        e.preventDefault();
-        router.push(`/productos/${id}`);
-      }
-    }
-  };
-
   return (
-    <Card
-      onClick={handleCardClick}
-      onKeyDown={handleKeyDown}
-      className="product-card w-full cursor-pointer overflow-hidden transition-transform duration-300 hover:shadow-lg hover:shadow-gray-400 sm:max-w-[220px]"
-      tabIndex={0}
-      style={stock > 0 ? {} : { opacity: 0.5 }}
+    <article
+      className={cn(
+        "product-card group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-sm transition-shadow duration-200 hover:shadow-md",
+        className,
+      )}
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-gray-100">
-        <Link href={`/productos/${id}`}>
-          <Image
-            src={images[0]?.url ?? "/placeholder.png"}
-            alt={name}
-            fill
-            style={{ objectFit: "contain" }}
-            sizes="(max-width: 480px) 50vw, (max-width: 768px) 33vw, 25vw"
-            priority
-            className="transition-transform duration-500 ease-in-out hover:scale-110"
-          />
-        </Link>
-      </div>
-      <CardContent className="flex h-[130px] flex-col justify-between p-2">
-        <div className="flex flex-col space-y-1">
-          <Link href={`/productos/${id}`}>
-            <h3 className="cursor-pointer truncate text-base font-medium leading-tight hover:text-primary">
-              {name}
-            </h3>
-          </Link>
-          {brand && (
-            <p className="flex items-center gap-[3px] truncate pt-1 text-sm text-muted-foreground">
-              {brand}
-              <BadgeCheck className="h-4 w-4 font-semibold text-blue-700" />
-            </p>
+      {/* Image */}
+      <div className="relative aspect-square w-full overflow-hidden bg-white">
+        <Image
+          src={images[0]?.url ?? "/placeholder.png"}
+          alt={name}
+          fill
+          sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 240px"
+          priority={priority}
+          className={cn(
+            "object-contain p-3 transition-transform duration-500 ease-out md:group-hover:scale-105",
+            !inStock && "opacity-50 grayscale",
           )}
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-lg font-semibold text-emerald-600">
-            {stock > 0 && `$${price.toLocaleString("es-AR")}`}
+        />
+
+        {!inStock && (
+          <span className="absolute left-2 top-2 rounded-full bg-gray-900/80 px-2 py-0.5 text-[11px] font-semibold text-white">
+            Sin stock
           </span>
-          <div className="flex items-center gap-1">
+        )}
+
+        <button
+          type="button"
+          onClick={toggleLike}
+          disabled={likeLoading}
+          title={isLiked ? "Eliminar de favoritos" : "Agregar a favoritos"}
+          aria-label={isLiked ? "Eliminar de favoritos" : "Agregar a favoritos"}
+          aria-pressed={isLiked}
+          className="absolute right-1.5 top-1.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur transition active:scale-90"
+        >
+          <Heart
+            className={cn(
+              "h-[18px] w-[18px] transition-colors duration-200",
+              isLiked ? "fill-red-500 text-red-500" : "text-gray-500",
+            )}
+          />
+        </button>
+      </div>
+
+      {/* Info */}
+      <div className="flex flex-1 flex-col gap-1 border-t border-gray-100 p-2.5 sm:p-3">
+        {brand && (
+          <p className="flex items-center gap-1 truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            {brand}
+            <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+          </p>
+        )}
+
+        <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-5 text-gray-900">
+          {/* Stretched link: the whole card is clickable, buttons stay on top */}
+          <Link
+            href={href}
+            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+          >
+            {name}
+          </Link>
+        </h3>
+
+        <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+          {inStock ? (
+            <p className="text-base font-bold leading-none text-gray-900 sm:text-lg">
+              ${price.toLocaleString("es-AR")}
+            </p>
+          ) : (
+            <p className="text-sm font-medium text-red-600">Agotado</p>
+          )}
+
+          {inStock && (
             <button
               type="button"
-              onClick={toggleLike}
-              disabled={likeLoading}
-              title={isLiked ? "Eliminar de favoritos" : "Agregar a favoritos"}
-              aria-label={
-                isLiked ? "Eliminar de favoritos" : "Agregar a favoritos"
-              }
-              aria-pressed={isLiked}
-              className="rounded-full p-2 transition-transform duration-200 ease-in-out hover:scale-110"
+              onClick={handleAddToCart}
+              disabled={isAdding}
+              aria-label="Añadir al carrito"
+              title="Añadir al carrito"
+              className={cn(
+                "relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition active:scale-90",
+                isAdding ? "bg-emerald-600" : "bg-primary hover:bg-primary/90",
+              )}
             >
-              <Heart
-                className={`h-5 w-5 transform transition-all duration-300 ease-in-out ${
-                  isLiked
-                    ? "scale-110 fill-red-500 text-red-500"
-                    : "scale-100 fill-white text-zinc-500"
-                }`}
-              />
+              {isAdding ? (
+                <Check className="h-[18px] w-[18px]" />
+              ) : (
+                <Plus className="h-5 w-5" />
+              )}
             </button>
-            {stock > 0 ? (
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={isAdding}
-                className={`rounded-full p-2 text-primary transition-transform duration-200 ease-in-out hover:scale-110 hover:bg-primary hover:text-primary-foreground ${
-                  isAdding ? "cursor-not-allowed opacity-50" : ""
-                }`}
-                aria-label="Añadir al carrito"
-              >
-                <ShoppingBag className="h-5 w-5" />
-              </button>
-            ) : (
-              <span className="whitespace-nowrap rounded-full border border-red-500 px-2 py-1 text-xs font-semibold text-red-500">
-                Sin stock
-              </span>
-            )}
-          </div>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }

@@ -27,15 +27,15 @@ export default function CartInfo() {
   return (
     <Link
       href="/cart"
-      className="relative flex items-center justify-center"
+      className="relative flex h-10 w-10 items-center justify-center rounded-full text-gray-800 transition-colors hover:bg-gray-100"
       aria-label="Ver carrito de compras"
       onClick={handleClick}
     >
       <ShoppingCart className="h-6 w-6" />
 
       {totalProducts > 0 && (
-        <span className="absolute -right-2 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">
-          {totalProducts}
+        <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white ring-2 ring-white">
+          {totalProducts > 99 ? "99+" : totalProducts}
         </span>
       )}
     </Link>

@@ -1,9 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
-import ProductCard from "@/app/_components/ProductCard";
-import { useFilterStore } from "@/store/useFilterStore";
-import FilterProductsBy from "@/app/brands/_components/FilterProductsBy";
+import ProductResults from "@/app/_components/ProductResults";
 import { Image } from "@/types/types";
 import { Product } from "@prisma/client";
 
@@ -17,43 +14,13 @@ interface ProductByBrandListProps {
 export default function ProductByBrandList({
   products,
 }: ProductByBrandListProps) {
-  const { selectedOption, selectedFilter } = useFilterStore();
+  if (products.length === 0) {
+    return (
+      <p className="py-12 text-center text-muted-foreground">
+        No se encontraron productos de esta marca.
+      </p>
+    );
+  }
 
-  const filteredProducts = useMemo(() => {
-    return [...products].sort((a, b) => {
-      if (selectedFilter === "price") {
-        return selectedOption === "asc" ? a.price - b.price : b.price - a.price;
-      } else {
-        return selectedOption === "asc"
-          ? a.name.localeCompare(b.name)
-          : b.name.localeCompare(a.name);
-      }
-    });
-  }, [products, selectedFilter, selectedOption]);
-
-  return (
-    <div>
-      <FilterProductsBy onChange={() => {}} />
-      <div className="grid justify-items-center gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-        {filteredProducts.length === 0 ? (
-          <p>No se encontraron productos.</p>
-        ) : (
-          filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              id={product.id}
-              name={product.name}
-              price={product.price}
-              brand={product.brand}
-              images={product.images}
-              stock={product.stock}
-              description={product.description}
-              createdAt={product.createdAt}
-              updatedAt={product.updatedAt}
-            />
-          ))
-        )}
-      </div>
-    </div>
-  );
+  return <ProductResults products={products} showBrandFilter={false} />;
 }

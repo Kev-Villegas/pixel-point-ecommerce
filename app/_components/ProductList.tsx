@@ -91,13 +91,13 @@ export default function ProductList({
   if (!isLoading && products.length === 0) return null;
 
   return (
-    <div className="relative mx-auto min-h-[420px] px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-2xl font-bold">{title}</h2>
+    <section className="relative py-5 md:py-8">
+      <div className="mb-3 flex items-end justify-between gap-4 md:mb-5">
+        <h2 className="text-lg font-bold text-gray-900 md:text-2xl">{title}</h2>
         {href && (
           <Link
             href={href}
-            className="font-semibold text-blue-800 hover:underline"
+            className="shrink-0 py-1 text-sm font-semibold text-blue-700 hover:underline"
           >
             Ver todos
           </Link>
@@ -108,29 +108,32 @@ export default function ProductList({
         <button
           aria-label="Slide anterior"
           onClick={() => scroll("left")}
-          className={`absolute left-0 top-1/2 z-20 ${
-            canScrollLeft ? "sm:flex" : "hidden"
-          } -translate-y-1/2 rounded-full bg-white/70 p-2 shadow-lg backdrop-blur-md transition hover:bg-white`}
+          className={`absolute -left-3 top-1/2 z-20 hidden -translate-y-1/2 rounded-full bg-white/90 p-2 shadow-lg backdrop-blur-md transition hover:bg-white ${
+            canScrollLeft ? "md:flex" : ""
+          }`}
         >
           <ChevronLeft />
         </button>
 
         <div
           ref={scrollRef}
-          className="scrollbar-hide hide-scrollbar flex gap-4 overflow-x-auto scroll-smooth px-2 pb-5"
+          className="hide-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:snap-none md:gap-4 md:px-0"
         >
           {isLoading
             ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="min-w-[200px] max-w-[220px]">
+                <div
+                  key={i}
+                  className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-[220px]"
+                >
                   <SkeletonCard />
                 </div>
               ))
-            : products.map((product) => (
+            : products.map((product, i) => (
                 <div
                   key={product.id}
-                  className="my-5 min-w-[200px] max-w-[220px]"
+                  className="w-[44%] shrink-0 snap-start sm:w-[30%] md:w-[220px]"
                 >
-                  <ProductCard {...product} onUnfavorite={() => {}} />
+                  <ProductCard {...product} priority={i < 2} />
                 </div>
               ))}
         </div>
@@ -138,13 +141,13 @@ export default function ProductList({
         <button
           aria-label="Slide siguiente"
           onClick={() => scroll("right")}
-          className={`absolute right-0 top-1/2 z-20 ${
-            canScrollRight ? "sm:flex" : "hidden"
-          } -translate-y-1/2 rounded-full bg-white/70 p-2 shadow-lg backdrop-blur-md transition hover:bg-white`}
+          className={`absolute -right-3 top-1/2 z-20 hidden -translate-y-1/2 rounded-full bg-white/90 p-2 shadow-lg backdrop-blur-md transition hover:bg-white ${
+            canScrollRight ? "md:flex" : ""
+          }`}
         >
           <ChevronRight />
         </button>
       </div>
-    </div>
+    </section>
   );
 }
