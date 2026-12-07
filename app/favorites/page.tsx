@@ -7,6 +7,7 @@ import ProductGrid, {
   ProductGridSkeleton,
 } from "@/app/_components/ProductGrid";
 import { useFavorites } from "@/app/_hooks/useFavorites";
+import LoginRequired from "@/app/_components/auth/LoginRequired";
 
 function Title() {
   return (
@@ -16,7 +17,7 @@ function Title() {
   );
 }
 
-export default function FavoritesPage() {
+function FavoritesContent() {
   const { favorites, isLoading, error, mutate } = useFavorites();
 
   if (isLoading) {
@@ -79,5 +80,16 @@ export default function FavoritesPage() {
         ))}
       </ProductGrid>
     </section>
+  );
+}
+
+export default function FavoritesPage() {
+  return (
+    <LoginRequired
+      title="Iniciá sesión para ver tus favoritos"
+      description="Guardá los productos que te gustan y encontralos rápido desde cualquier dispositivo."
+    >
+      <FavoritesContent />
+    </LoginRequired>
   );
 }

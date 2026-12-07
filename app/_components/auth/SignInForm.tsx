@@ -149,7 +149,9 @@ const SignInForm = ({ isModal = false }: SignInFormProps) => {
           className="w-full"
           onClick={(e) => {
             e.preventDefault();
-            signIn("google", { callbackUrl: "/" });
+            signIn("google", {
+              callbackUrl: isModal ? window.location.href : "/",
+            });
           }}
         >
           <svg

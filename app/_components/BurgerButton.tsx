@@ -8,7 +8,9 @@ import {
   Flame,
   Heart,
   LayoutGrid,
+  LogOut,
   Menu,
+  Shield,
   Package,
   Sparkles,
   ThumbsUp,
@@ -16,7 +18,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { signOut, useSession } from "next-auth/react";
 import { PRODUCT_CATEGORIES } from "../_utils/categories";
+import { useAuthModal } from "../_hooks/useAuthModal";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
 const QUICK_LINKS = [
   { href: "/productos", label: "Todos los productos", icon: LayoutGrid },
@@ -46,6 +51,10 @@ export default function BurgerButton() {
   const [isOpen, setIsOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const { openModal } = useAuthModal();
+  const user = session?.user?.email ? session.user : null;
+  const userName = user?.name || user?.email?.split("@")[0] || "";
 
   // Close on navigation
   useEffect(() => {
@@ -66,6 +75,10 @@ export default function BurgerButton() {
   }, [isOpen]);
 
   const close = () => setIsOpen(false);
+  const openAuth = (view: "signin" | "signup") => {
+    close();
+    openModal(view);
+  };
   const categories = PRODUCT_CATEGORIES.filter((c) => c.brands.length > 0);
 
   return (
@@ -112,6 +125,50 @@ export default function BurgerButton() {
                 </button>
               </div>
 
+              {user ? (
+                <div className="flex items-center gap-3 border-b bg-gray-50 px-4 py-3">
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage
+                      src={user.image || ""}
+                      referrerPolicy="no-referrer"
+                      alt={userName}
+                    />
+                    <AvatarFallback>
+                      {userName.charAt(0).toUpperCase() || "U"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-gray-900">
+                      Hola, {userName}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="border-b bg-gray-50 px-4 py-4">
+                  <p className="mb-3 text-sm text-gray-700">
+                    Ingresá para ver tus pedidos y guardar favoritos.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openAuth("signin")}
+                      className="h-10 flex-1 rounded-full bg-primary text-sm font-medium text-primary-foreground"
+                    >
+                      Iniciar sesión
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAuth("signup")}
+                      className="h-10 flex-1 rounded-full border border-gray-300 bg-white text-sm font-medium text-gray-700"
+                    >
+                      Crear cuenta
+                    </button>
+                  </div>
+                </div>
+              )}
               <nav className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
                 <ul className="py-2">
                   {QUICK_LINKS.map(({ href, label, icon: Icon }) => (
@@ -170,19 +227,39 @@ export default function BurgerButton() {
                   })}
                 </ul>
 
-                <div className="border-t py-2">
-                  {ACCOUNT_LINKS.map(({ href, label, icon: Icon }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      onClick={close}
-                      className="flex h-12 items-center gap-3 px-4 text-[15px] font-medium text-gray-800 active:bg-gray-100"
+                {user && (
+                  <div className="border-t py-2">
+                    {ACCOUNT_LINKS.map(({ href, label, icon: Icon }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={close}
+                        className="flex h-12 items-center gap-3 px-4 text-[15px] font-medium text-gray-800 active:bg-gray-100"
+                      >
+                        <Icon className="h-5 w-5 text-gray-500" />
+                        {label}
+                      </Link>
+                    ))}
+                    {user.role === "ADMIN" && (
+                      <Link
+                        href="/protected/dashboard"
+                        onClick={close}
+                        className="flex h-12 items-center gap-3 px-4 text-[15px] font-medium text-gray-800 active:bg-gray-100"
+                      >
+                        <Shield className="h-5 w-5 text-gray-500" />
+                        Dashboard
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => signOut({ callbackUrl: "/" })}
+                      className="flex h-12 w-full items-center gap-3 px-4 text-[15px] font-medium text-red-600 active:bg-red-50"
                     >
-                      <Icon className="h-5 w-5 text-gray-500" />
-                      {label}
-                    </Link>
-                  ))}
-                </div>
+                      <LogOut className="h-5 w-5" />
+                      Cerrar sesión
+                    </button>
+                  </div>
+                )}
               </nav>
             </aside>
           </div>,
