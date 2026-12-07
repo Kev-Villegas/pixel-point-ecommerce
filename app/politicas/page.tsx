@@ -48,12 +48,22 @@ export default function PoliticasPage() {
 
         <h3 className="text-xl font-semibold">6. Cambios y Devoluciones</h3>
         <p>
-          Se aceptan cambios o devoluciones dentro de los 7 días por productos
-          defectuosos o errores en el envío.
+          Tenés 10 días corridos desde que recibís el producto para arrepentirte
+          de la compra y devolverlo, sin necesidad de dar motivos. El producto
+          debe estar en las mismas condiciones en que lo recibiste. Para iniciar
+          la devolución, contactanos por WhatsApp o por email.
+        </p>
+        <p>
+          Si el producto llega con fallas o hubo un error en el envío, te lo
+          cambiamos o te devolvemos el dinero.
         </p>
 
         <h3 className="text-xl font-semibold">7. Garantías</h3>
-        <p>Los productos cuentan con garantía oficial según fabricante.</p>
+        <p>
+          Todos los productos cuentan con garantía por defectos de fábrica, en
+          los términos de la Ley de Defensa del Consumidor (Ley 24.240). Para
+          hacer uso de la garantía, contactanos con tu número de pedido.
+        </p>
 
         <h3 className="text-xl font-semibold">8. Información del Usuario</h3>
         <p>El usuario debe proporcionar datos reales y completos.</p>

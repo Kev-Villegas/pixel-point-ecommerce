@@ -68,6 +68,26 @@ const faqCategories = [
     ],
   },
   {
+    title: "Garantía y Devoluciones",
+    items: [
+      {
+        question: "¿Los productos tienen garantía?",
+        answer:
+          "Sí, todos nuestros productos tienen garantía por defectos de fábrica. Si tenés algún problema, escribinos por WhatsApp con tu número de pedido y lo resolvemos.",
+      },
+      {
+        question: "¿Puedo devolver un producto si me arrepiento?",
+        answer:
+          "Sí. Tenés 10 días corridos desde que lo recibís para arrepentirte y devolverlo, sin dar motivos. El producto tiene que estar en las mismas condiciones en que lo recibiste.",
+      },
+      {
+        question: "¿Qué pasa si el producto llega fallado?",
+        answer:
+          "Te lo cambiamos o te devolvemos el dinero. Contactanos apenas lo recibas así lo resolvemos lo antes posible.",
+      },
+    ],
+  },
+  {
     title: "Pagos y Promociones",
     items: [
       {

@@ -187,7 +187,7 @@ export function CartOrderSummary({
             </svg>
           </div>
           <p>
-            Garantía limitada de 90 días contra defectos de fabricación{" "}
+            Garantía por defectos de fábrica{" "}
             <a href="#" className="underline">
               Detalles
             </a>

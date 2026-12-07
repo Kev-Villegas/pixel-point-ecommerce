@@ -6,6 +6,7 @@ import { Card } from "@/app/_components/ui/card";
 import { useCartStore } from "@/store/useCartStore";
 import { Button } from "@/app/_components/ui/button";
 import ProductDescription from "./ProductDescription";
+import TrustBadges from "./TrustBadges";
 import { useParams, useRouter } from "next/navigation";
 import { m, AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
 import { Skeleton } from "@/app/_components/ui/skeleton";
@@ -370,6 +371,7 @@ const ProductDetailsPage = () => {
               )}
             </Button>
           </div>
+          <TrustBadges />
         </div>
       </div>
 
