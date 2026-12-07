@@ -181,6 +181,31 @@ Variables the code reads:
 | `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Image uploads |
 | `META_PIXEL_ID`, `NEXT_PUBLIC_META_PIXEL_ID`, `FB_CONVERSION_API_TOKEN` | Meta Pixel and Conversions API |
 | `NEXT_PUBLIC_URL` | Base URL used by the app and by the Playwright suite |
+| `MCP_API_KEY` | Bearer token for the MCP endpoint (at least 32 characters; without it the endpoint refuses every request) |
+| `PRICE_MARKUP_PERCENT`, `USD_ARS_FALLBACK_RATE`, `PRICE_ROUND_TO` | Optional MCP pricing settings (defaults: `25`, `1760`, `1000`) |
+| `CLOUDINARY_UPLOAD_PRESET` | Optional preset for MCP image uploads (default: `pixelimages`) |
+
+## MCP server (product admin)
+
+`POST /api/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP, stateless) that lets Claude manage the catalog and import products from the supplier, Atacado Connect. It requires `Authorization: Bearer <MCP_API_KEY>`.
+
+| Tool | What it does |
+| --- | --- |
+| `get_exchange_rate` | Current USD→ARS rate (Belo USDT via CriptoYa, falls back to `USD_ARS_FALLBACK_RATE`), markup and rounding |
+| `search_supplier_products` | Searches atacadoconnect.com; returns code, name, USD cost, availability and suggested ARS price |
+| `get_supplier_product` | Full supplier listing (by URL or code): description, images, specs, USD cost and price quote |
+| `list_products`, `get_product` | Read the store catalog |
+| `create_product` | Creates a product; external images are uploaded to Cloudinary; price from `cost_usd` or `price_ars` |
+| `update_product` | Partial update; specs are merged, replacing images deletes the unused ones from Cloudinary |
+| `delete_product` | Deletes a product and its images; refused for products with sales (set stock to 0 instead) |
+
+Sale price = `cost_usd × rate × (1 + PRICE_MARKUP_PERCENT / 100)`, rounded up to `PRICE_ROUND_TO`. The rate is cached for 5 minutes.
+
+Connect it from Claude Code:
+
+```bash
+claude mcp add --transport http pixel-point https://www.pixel-point.com.ar/api/mcp   --header "Authorization: Bearer $MCP_API_KEY"
+```
 
 ## Testing
 
