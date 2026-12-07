@@ -140,7 +140,7 @@ export default function BannerCarousel() {
             transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
-            className={`relative flex w-full flex-col items-center overflow-hidden bg-gradient-to-r ${banners[current].bgGradient} rounded-2xl px-4 py-12 md:min-h-[500px] md:flex-row md:py-0`}
+            className={`relative flex min-h-[200px] w-full flex-row items-center overflow-hidden bg-gradient-to-r ${banners[current].bgGradient} rounded-2xl px-4 py-4 md:min-h-[500px] md:py-0`}
           >
             <div className="pointer-events-none absolute inset-0 z-0">
               <div className="absolute left-[10%] top-[20%] h-32 w-32 rounded-full bg-gray-800/50 blur-3xl" />
@@ -153,22 +153,19 @@ export default function BannerCarousel() {
               />
             </div>
 
-            <div className="relative flex w-full items-center justify-center md:w-1/2 md:justify-end">
+            <div className="relative order-2 flex shrink-0 items-center justify-center md:order-1 md:w-1/2 md:justify-end">
               <div className="relative z-10 flex items-center md:mr-12">
                 <div
-                  className={`absolute -left-4 top-1/2 h-40 w-1 -translate-y-1/2 ${b.accentColor} blur-sm`}
+                  className={`absolute -left-2 top-1/2 h-24 w-1 -translate-y-1/2 md:-left-4 md:h-40 ${b.accentColor} blur-sm`}
                 />
                 <div
-                  className={`absolute -right-4 top-1/2 h-40 w-1 -translate-y-1/2 ${b.accentColor} blur-sm`}
+                  className={`absolute -right-2 top-1/2 h-24 w-1 -translate-y-1/2 md:-right-4 md:h-40 ${b.accentColor} blur-sm`}
                 />
                 <div className="group relative">
                   <div
                     className={`absolute -inset-0.5 rounded-2xl ${b.accentColor}/20 blur-sm transition duration-300 group-hover:${b.accentColor}/30`}
                   />
-                  <div
-                    className="relative rounded-2xl p-1"
-                    style={{ width: 300, height: 500 }}
-                  >
+                  <div className="relative h-[168px] w-[100px] rounded-2xl p-1 xs:h-[190px] xs:w-[114px] md:h-[500px] md:w-[300px]">
                     <Image
                       src={b.imagePath}
                       alt={b.imageAlt}
@@ -180,7 +177,7 @@ export default function BannerCarousel() {
                       priority={current === 0}
                       loading={current === 0 ? "eager" : "lazy"}
                       fetchPriority={current === 0 ? "high" : "auto"}
-                      sizes="(max-width: 768px) 100vw, 50vw"
+                      sizes="(max-width: 767px) 120px, 300px"
                     />
                   </div>
                 </div>
@@ -188,16 +185,30 @@ export default function BannerCarousel() {
             </div>
 
             {/* Texto y CTA */}
-            <div className="z-10 flex w-full flex-col items-center text-center md:w-1/2 md:items-start md:pl-8 md:text-left">
+            <div className="z-10 order-1 flex min-w-0 flex-1 flex-col items-start pr-2 text-left md:order-2 md:w-1/2 md:flex-none md:pl-8 md:pr-0">
               <span
-                className={`inline-block rounded-full ${b.accentColor}/20 py-1 text-sm font-medium ${b.textColor}`}
+                className={`inline-block rounded-full ${b.accentColor}/20 text-[10px] font-semibold uppercase leading-tight tracking-wide md:py-1 md:text-sm md:font-medium ${b.textColor}`}
               >
                 {b.subtitle}
               </span>
-              <h1 className="mt-4 text-4xl font-bold text-white md:text-5xl lg:text-6xl">
+              <h1 className="mb-0 mt-1.5 text-2xl font-bold leading-tight text-white xs:text-[26px] md:mt-4 md:text-5xl lg:text-6xl">
                 {b.title}
               </h1>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              {/* Mobile: compact payment info */}
+              <div className="mt-3 flex flex-col items-start gap-2 md:hidden">
+                <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
+                  Hasta {b.installments} cuotas
+                </span>
+                <Image
+                  src="/banner/mp-blue.webp"
+                  alt="Mercado Pago"
+                  width={96}
+                  height={39}
+                  className="h-auto w-[84px] rounded-md"
+                />
+              </div>
+
+              <div className="mt-6 hidden flex-col gap-3 sm:flex-row md:flex">
                 <div
                   className={`flex items-center gap-2 rounded-lg ${b.accentColor}/10 px-6 py-3`}
                 >
@@ -226,7 +237,7 @@ export default function BannerCarousel() {
                   </div>
                 </div>
               </div>
-              <p className="mt-4 text-sm text-gray-400">
+              <p className="mt-4 hidden text-sm text-gray-400 md:block">
                 Pagalo en cuotas con tu tarjeta, fácil y seguro.
               </p>
               {["hot-sale", "flash-sale"].includes(b.type) ? (
@@ -243,7 +254,7 @@ export default function BannerCarousel() {
         </AnimatePresence>
       </LazyMotion>
 
-      <div className="flex justify-center gap-2 bg-transparent py-4">
+      <div className="flex justify-center gap-2 bg-transparent py-3 md:py-4">
         {banners.map((_, i) => (
           <button
             key={i}
