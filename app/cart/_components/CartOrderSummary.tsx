@@ -2,13 +2,7 @@ import { Button } from "@/app/_components/ui/button";
 import { Card, CardTitle } from "@/app/_components/ui/card";
 import { Separator } from "@/app/_components/ui/separator";
 import { Input } from "@/app/_components/ui/input";
-import axios from "axios";
 import { m } from "framer-motion";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { fbq } from "@/app/_utils/pixel";
-import { useSession } from "next-auth/react";
-import { useUserInfoStore } from "@/store/useUserInfoStore";
 
 interface CartOrderSummaryProps {
   cartProducts: {
@@ -18,99 +12,17 @@ interface CartOrderSummaryProps {
     quantity: number;
   }[];
   getTotalOrderPrice: () => number;
+  onCheckout: () => void;
+  disabled?: boolean;
 }
 
 export function CartOrderSummary({
-  cartProducts,
   getTotalOrderPrice,
+  onCheckout,
+  disabled = false,
 }: CartOrderSummaryProps) {
   const subtotal = getTotalOrderPrice();
   const total = subtotal;
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const { data: session } = useSession();
-  const {
-    phoneNumber,
-    streetName,
-    streetNumber,
-    province,
-    city,
-    postalCode,
-    apartment,
-    floor,
-    observations,
-  } = useUserInfoStore();
-
-  async function handlePayment(): Promise<void> {
-    try {
-      setLoading(true);
-
-      // 1. Generamos un ID único para este evento (Timestamp + Random)
-      // Esto es CLAVE para que Meta sepa que el evento del Browser y del Server son el mismo.
-      const eventId = `checkout_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-
-      // 2. Pixel del Navegador (Browser)
-      // Agregamos el cuarto parámetro con el eventID
-      fbq(
-        "track",
-        "InitiateCheckout",
-        {
-          value: cartProducts.reduce(
-            (acc, item) => acc + item.price * item.quantity,
-            0,
-          ),
-          currency: "ARS",
-          contents: cartProducts.map((item) => ({
-            id: item.id,
-            quantity: item.quantity,
-          })),
-          content_ids: cartProducts.map((item) => item.id), // Meta prefiere flat arrays a veces
-          content_type: "product",
-        },
-        { eventID: eventId }, // <--- DEDUPLICACIÓN
-      );
-
-      // Preparar el payload base para tu API
-      const payload: any = {
-        cart: cartProducts,
-        // 3. Enviamos datos técnicos para CAPI
-        metaData: {
-          eventId: eventId, // El ID que acabamos de crear
-          userAgent: navigator.userAgent, // El navegador del usuario
-          url: window.location.href, // La URL actual
-        },
-      };
-
-      // Si hay sesión activa, agregar datos de payer y shipments
-      if (session?.user) {
-        payload.payer = {
-          email: session.user.email || "",
-          phone: {
-            number: phoneNumber || "",
-          },
-          address: {
-            zip_code: postalCode || "",
-            street_name: streetName || "",
-            street_number: streetNumber ? parseInt(streetNumber) : null,
-          },
-        };
-
-        // ... resto de tu lógica de shipments y observaciones ...
-        if (observations) {
-          payload.metadata = { observations: observations };
-        }
-      }
-
-      // Enviamos todo al backend
-      const response = await axios.post("/api/checkout/preferences", payload);
-
-      router.push(`/cart?preference=${response.data.response.id}`);
-    } catch (error) {
-      console.error("Error creating preference:", error);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   return (
     <m.div
@@ -196,10 +108,10 @@ export function CartOrderSummary({
 
         <Button
           className="mt-6 w-full rounded-full bg-black py-6 text-base font-medium text-white hover:bg-gray-800"
-          onClick={handlePayment}
-          disabled={loading}
+          onClick={onCheckout}
+          disabled={disabled}
         >
-          {loading ? "Procesando..." : "Finalizar Compra"}
+          Continuar compra
         </Button>
       </Card>
     </m.div>

@@ -135,8 +135,15 @@ export async function POST(req: NextRequest) {
         // condicionamos el update a `paid: false`. Al ser un unico UPDATE
         // atomico, solo la primera notificación entra: las demás cuentan 0 y
         // cortan acá, evitando descontar stock dos veces.
+        // Nunca marcamos como pagada una orden si lo cobrado no cubre el total
+        // guardado (tolerancia de $1 por redondeos).
+        const paidAmount = Number(data.transaction_amount) || 0;
         const { count } = await db.order.updateMany({
-          where: { id: Number(orderId), paid: false },
+          where: {
+            id: Number(orderId),
+            paid: false,
+            totalPrice: { lte: paidAmount + 1 },
+          },
           data: {
             paid: true,
             status: "ENVIO_PENDIENTE",
@@ -145,9 +152,20 @@ export async function POST(req: NextRequest) {
         });
 
         if (count === 0) {
-          console.log(
-            `Orden ${orderId} ya estaba procesada, se ignora la notificación repetida.`,
-          );
+          const existing = await db.order.findUnique({
+            where: { id: Number(orderId) },
+            select: { paid: true, totalPrice: true },
+          });
+
+          if (existing && !existing.paid) {
+            console.error(
+              `🚨 Pago ${paymentId} por $${paidAmount} NO cubre la orden ${orderId} ($${existing.totalPrice}). La orden queda sin pagar: revisar a mano.`,
+            );
+          } else {
+            console.log(
+              `Orden ${orderId} ya estaba procesada o no existe, se ignora la notificación.`,
+            );
+          }
           return new NextResponse(null, { status: 204 });
         }
 

@@ -1,14 +1,6 @@
-"use client";
-import dynamic from "next/dynamic";
+import { redirect } from "next/navigation";
 
-const PaymentComponent = dynamic(
-  () => import("@/app/_components/PaymentComponent"),
-  {
-    ssr: false,
-    loading: () => <div>Cargando métodos de pago...</div>,
-  },
-);
-
+// The payment step now lives inside the cart checkout flow.
 export default function PaymentPage() {
-  return <PaymentComponent />;
+  redirect("/cart");
 }

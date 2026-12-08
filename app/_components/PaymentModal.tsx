@@ -1,53 +1,48 @@
 "use client";
 
-import { Card } from "./ui/card";
 import { Loader2 } from "lucide-react";
-import PaymentComponent from "./PaymentComponent";
-import PaymentStatus from "./PaymentStatus";
+import PaymentComponent, {
+  CheckoutSession,
+  PaymentResult,
+} from "./PaymentComponent";
 
 interface PaymentModalProps {
-  paymentState: "idle" | "processing" | "completed";
-  paymentData: { id: string; status: string; orderId?: string } | null;
+  checkout: CheckoutSession;
+  processing: boolean;
+  /** Changing it remounts the brick, e.g. to retry after a rejection. */
+  attempt: number;
   onPaymentStart: () => void;
-  onPaymentComplete: (data: {
-    id: string;
-    status: string;
-    orderId?: string;
-  }) => void;
+  onPaymentComplete: (data: PaymentResult) => void;
+  onPaymentError: (message: string) => void;
 }
 
 export default function PaymentModal({
-  paymentState,
-  paymentData,
+  checkout,
+  processing,
+  attempt,
   onPaymentStart,
   onPaymentComplete,
+  onPaymentError,
 }: PaymentModalProps) {
-  if (paymentState === "completed" && paymentData) {
-    return (
-      <PaymentStatus
-        paymentId={paymentData.id}
-        isApproved={paymentData.status === "approved"}
-        inModal={true}
-      />
-    );
-  }
-
   return (
-    <Card className="max-h-[calc(90vh-2rem)] overflow-y-auto overflow-x-hidden rounded-lg shadow-md">
-      {paymentState === "idle" && (
+    <div className="relative">
+      <div className={processing ? "invisible" : undefined}>
         <PaymentComponent
+          key={attempt}
+          checkout={checkout}
           onPaymentStart={onPaymentStart}
           onPaymentComplete={onPaymentComplete}
+          onPaymentError={onPaymentError}
         />
-      )}
-      {paymentState === "processing" && (
-        <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
+      </div>
+      {processing && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
           <Loader2 className="h-12 w-12 animate-spin text-blue-500" />
           <p className="text-center text-gray-600">
-            Procesando tu pago, por favor espera...
+            Procesando tu pago, no cierres esta ventana...
           </p>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

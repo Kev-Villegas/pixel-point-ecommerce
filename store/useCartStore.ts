@@ -10,6 +10,12 @@ type CartState = {
   removeProduct: (productId: number) => void;
   updateProductQuantity: (productId: number, increment: boolean) => void;
   clearCart: () => void;
+  /** Applies current server prices/stock. Returns what changed for user feedback. */
+  syncCart: (products: { id: number; price: number; stock: number }[]) => {
+    priceChanged: boolean;
+    removed: string[];
+    reduced: string[];
+  };
 };
 
 export const useCartStore = create<CartState>()(
@@ -81,6 +87,33 @@ export const useCartStore = create<CartState>()(
 
       clearCart: () => {
         set({ cartProducts: [] });
+      },
+
+      syncCart: (products) => {
+        const byId = new Map(products.map((p) => [p.id, p]));
+        let priceChanged = false;
+        const removed: string[] = [];
+        const reduced: string[] = [];
+
+        const updated = get().cartProducts.flatMap((item) => {
+          const current = byId.get(item.id);
+          if (!current || current.stock < 1 || !(current.price > 0)) {
+            removed.push(item.name);
+            return [];
+          }
+          if (current.price !== item.price) priceChanged = true;
+          let quantity = item.quantity;
+          if (quantity > current.stock) {
+            quantity = current.stock;
+            reduced.push(item.name);
+          }
+          return [
+            { ...item, price: current.price, stock: current.stock, quantity },
+          ];
+        });
+
+        set({ cartProducts: updated });
+        return { priceChanged, removed, reduced };
       },
     }),
     { name: "cartProducts" },

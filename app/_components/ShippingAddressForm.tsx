@@ -13,17 +13,31 @@ import { useForm } from "react-hook-form";
 import type * as z from "zod";
 import { Textarea } from "./ui/textarea";
 
+export type ShippingValues = z.infer<typeof userAddressValidation>;
+
 interface ShippingAddressFormProps {
-  onSuccess?: () => void;
-  orderId?: number | null;
+  /** Receives validated values. Throw an Error to show its message. */
+  onSubmit: (values: ShippingValues) => Promise<void>;
+  submitLabel?: string;
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p className="text-sm text-red-600" role="alert">
+      {message}
+    </p>
+  );
 }
 
 export function ShippingAddressForm({
-  onSuccess,
-  orderId,
+  onSubmit,
+  submitLabel = "Continuar al pago",
 }: ShippingAddressFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const session = useSession();
+  const isLoggedIn = session.status === "authenticated";
   const {
     phoneNumber,
     streetName,
@@ -37,140 +51,126 @@ export function ShippingAddressForm({
     updateUser,
   } = useUserInfoStore();
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm<z.infer<typeof userAddressValidation>>({
-    resolver: zodResolver(userAddressValidation),
-    defaultValues: {
-      name: session?.data?.user?.name?.split(" ")[0] ?? "",
-      surname: session?.data?.user?.name?.split(" ")[1] ?? "",
-      street_name: streetName,
-      street_number: streetNumber,
-      email: session?.data?.user?.email ?? "",
-      number: phoneNumber,
-      city: city,
-      province: province,
-      postalCode: postalCode,
-      floor: floor,
-      apartment: apartment,
-      observations: observations,
-    },
-  });
+  const fullName = session?.data?.user?.name?.trim() ?? "";
+  const [firstName, ...lastNames] = fullName.split(/\s+/);
 
-  useEffect(() => {
-    reset({
-      name: session?.data?.user?.name?.split(" ")[0] ?? "",
-      surname: session?.data?.user?.name?.split(" ")[1] ?? "",
-      street_name: streetName,
-      street_number: streetNumber,
-      email: session?.data?.user?.email ?? "",
-      number: phoneNumber,
-      city: city,
-      province: province,
-      postalCode: postalCode,
-      floor: floor,
-      apartment: apartment,
-      observations: observations,
-    });
-  }, [
-    session,
-    streetName,
-    streetNumber,
-    phoneNumber,
+  const defaults = {
+    name: firstName ?? "",
+    surname: lastNames.join(" "),
+    street_name: streetName,
+    street_number: streetNumber,
+    email: session?.data?.user?.email ?? "",
+    number: phoneNumber,
     city,
     province,
     postalCode,
     floor,
     apartment,
     observations,
+  };
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
     reset,
-  ]);
+  } = useForm<ShippingValues>({
+    resolver: zodResolver(userAddressValidation),
+    defaultValues: defaults,
+  });
 
-  const onSubmit = async (values: z.infer<typeof userAddressValidation>) => {
+  // Prefill once the session / saved profile loads
+  useEffect(() => {
+    reset(defaults);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.status, streetName, phoneNumber, city, postalCode, reset]);
+
+  const submit = async (values: ShippingValues) => {
     setIsSubmitting(true);
+    setFormError(null);
+
     try {
-      if (session.status === "authenticated") {
-        // Authenticated user: Update ShipmentData
-        await axios.put("/api/users", {
-          phoneNumber: values.number,
-          streetName: values.street_name,
-          streetNumber: values.street_number,
-          province: values.province,
-          city: values.city,
-          postalCode: values.postalCode,
-          apartment: values.apartment,
-          floor: values.floor,
-          observations: values.observations,
-        });
+      await onSubmit(values);
 
-        // Update local store
-        updateUser({
-          phoneNumber: values.number,
-          streetName: values.street_name,
-          streetNumber: values.street_number,
-          province: values.province,
-          city: values.city,
-          postalCode: values.postalCode,
-          apartment: values.apartment,
-          floor: values.floor,
-          observations: values.observations,
-        });
-
-        // Also update the Order if orderId is provided
-        if (orderId) {
-          await axios.patch(`/api/orders/${orderId}`, {
-            username: `${values.name} ${values.surname}`,
-            email: values.email,
-            city: values.city,
-            postalCode: values.postalCode,
-            streetAddress: `${values.street_name} ${values.street_number}${values.floor ? `, Piso ${values.floor}` : ""}${values.apartment ? `, Dpto ${values.apartment}` : ""}`,
-            province: values.province,
-            phonenumber: values.number,
-          });
-        }
-      } else if (orderId) {
-        // Guest user: Update Order only
-        await axios.patch(`/api/orders/${orderId}`, {
-          username: `${values.name} ${values.surname}`,
-          email: values.email,
-          city: values.city,
-          postalCode: values.postalCode,
-          streetAddress: `${values.street_name} ${values.street_number}${values.floor ? `, Piso ${values.floor}` : ""}${values.apartment ? `, Dpto ${values.apartment}` : ""}`,
-          province: values.province,
-          phonenumber: values.number,
-        });
-      }
-
-      if (onSuccess) {
-        onSuccess();
+      // Remember the address for next time (best effort, never blocks checkout)
+      const profile = {
+        phoneNumber: values.number,
+        streetName: values.street_name,
+        streetNumber: values.street_number,
+        province: values.province,
+        city: values.city,
+        postalCode: values.postalCode,
+        apartment: values.apartment ?? "",
+        floor: values.floor ?? "",
+        observations: values.observations ?? "",
+      };
+      updateUser(profile);
+      if (isLoggedIn) {
+        axios.put("/api/users", profile).catch(() => {});
       }
     } catch (err) {
-      console.error("Error al guardar la dirección:", err);
+      const message =
+        (axios.isAxiosError(err) && err.response?.data?.error) ||
+        (err instanceof Error && err.message) ||
+        "No pudimos guardar tus datos. Revisá tu conexión y probá de nuevo.";
+      setFormError(message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(submit)} className="space-y-4" noValidate>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">Nombre</Label>
-          <Input id="name" placeholder="Juan" {...register("name")} />
-          {errors.name && (
-            <p className="text-sm text-red-500">{errors.name.message}</p>
-          )}
+          <Input
+            id="name"
+            autoComplete="given-name"
+            placeholder="Juan"
+            {...register("name")}
+          />
+          <FieldError message={errors.name?.message} />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="surname">Apellido</Label>
-          <Input id="surname" placeholder="Pérez" {...register("surname")} />
-          {errors.surname && (
-            <p className="text-sm text-red-500">{errors.surname.message}</p>
-          )}
+          <Input
+            id="surname"
+            autoComplete="family-name"
+            placeholder="Pérez"
+            {...register("surname")}
+          />
+          <FieldError message={errors.surname?.message} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="email">Correo electrónico</Label>
+          <Input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="juan@gmail.com"
+            readOnly={isLoggedIn}
+            className={isLoggedIn ? "bg-gray-100 text-gray-600" : undefined}
+            {...register("email")}
+          />
+          <FieldError message={errors.email?.message} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="number">Celular (sin 0 ni 15)</Label>
+          <Input
+            id="number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            placeholder="3764123456"
+            {...register("number")}
+          />
+          <FieldError message={errors.number?.message} />
         </div>
       </div>
 
@@ -179,94 +179,75 @@ export function ShippingAddressForm({
           <Label htmlFor="province">Provincia</Label>
           <Input
             id="province"
-            placeholder="Buenos Aires"
+            autoComplete="address-level1"
+            placeholder="Misiones"
             {...register("province")}
           />
-          {errors.province && (
-            <p className="text-sm text-red-500">{errors.province.message}</p>
-          )}
+          <FieldError message={errors.province?.message} />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="city">Localidad</Label>
-          <Input id="city" placeholder="La Plata" {...register("city")} />
-          {errors.city && (
-            <p className="text-sm text-red-500">{errors.city.message}</p>
-          )}
+          <Input
+            id="city"
+            autoComplete="address-level2"
+            placeholder="Posadas"
+            {...register("city")}
+          />
+          <FieldError message={errors.city?.message} />
         </div>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="street_name">
-          Dirección (calle, altura, piso y dpto.)
-        </Label>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="col-span-2 sm:col-span-1">
+        <Label htmlFor="street_name">Dirección</Label>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="col-span-2">
             <Input
               id="street_name"
+              autoComplete="address-line1"
               placeholder="Calle"
               {...register("street_name")}
             />
           </div>
-          <div className="col-span-2 sm:col-span-1">
+          <div className="col-span-1">
             <Input
               id="street_number"
+              inputMode="numeric"
               placeholder="Altura"
+              aria-label="Altura"
               {...register("street_number")}
             />
           </div>
           <div className="col-span-1">
-            <Input id="floor" placeholder="Piso" {...register("floor")} />
+            <Input
+              id="floor"
+              placeholder="Piso"
+              aria-label="Piso"
+              {...register("floor")}
+            />
           </div>
           <div className="col-span-1">
             <Input
               id="apartment"
               placeholder="Dpto"
+              aria-label="Departamento"
               {...register("apartment")}
             />
           </div>
+          <div className="col-span-1">
+            <Input
+              id="postalCode"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              placeholder="CP"
+              aria-label="Código postal"
+              {...register("postalCode")}
+            />
+          </div>
         </div>
-        {errors.street_name && (
-          <p className="text-sm text-red-500">{errors.street_name.message}</p>
-        )}
-        {errors.street_number && (
-          <p className="text-sm text-red-500">{errors.street_number.message}</p>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="postalCode">CP (CPA)</Label>
-          <Input
-            id="postalCode"
-            placeholder="1900"
-            {...register("postalCode")}
-          />
-          {errors.postalCode && (
-            <p className="text-sm text-red-500">{errors.postalCode.message}</p>
-          )}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="email">Correo electrónico</Label>
-          <Input
-            id="email"
-            placeholder="juan@example.com"
-            {...register("email")}
-          />
-          {errors.email && (
-            <p className="text-sm text-red-500">{errors.email.message}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="number">Celular (sin 0 ni 15)</Label>
-          <Input id="number" placeholder="1112345678" {...register("number")} />
-          {errors.number && (
-            <p className="text-sm text-red-500">{errors.number.message}</p>
-          )}
-        </div>
+        <FieldError message={errors.street_name?.message} />
+        <FieldError message={errors.street_number?.message} />
+        <FieldError message={errors.postalCode?.message} />
       </div>
 
       <div className="space-y-2">
@@ -276,13 +257,29 @@ export function ShippingAddressForm({
           placeholder="Ej: Tocar timbre, dejar en portería..."
           {...register("observations")}
         />
-        {errors.observations && (
-          <p className="text-sm text-red-500">{errors.observations.message}</p>
-        )}
+        <FieldError message={errors.observations?.message} />
       </div>
 
-      <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? "Confirmando..." : "Confirmar Dirección"}
+      <p className="text-xs text-muted-foreground">
+        Usamos estos datos para despachar tu pedido por Correo Argentino.
+        Revisalos bien antes de continuar.
+      </p>
+
+      {formError && (
+        <div
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          role="alert"
+        >
+          {formError}
+        </div>
+      )}
+
+      <Button
+        type="submit"
+        disabled={isSubmitting}
+        className="h-12 w-full rounded-xl text-base"
+      >
+        {isSubmitting ? "Guardando..." : submitLabel}
       </Button>
     </form>
   );

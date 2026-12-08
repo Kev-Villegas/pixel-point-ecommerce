@@ -2,118 +2,111 @@
 
 import { initMercadoPago, StatusScreen } from "@mercadopago/sdk-react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { CheckCircle2, Clock } from "lucide-react";
 import { fbq } from "@/app/_utils/pixel";
-import PaymentConfirmationModal from "@/app/_components/PaymentConfirmationModal";
-import { Card, CardContent } from "@/app/_components/ui/card";
 import { useCartStore } from "@/store/useCartStore";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 initMercadoPago(process.env.NEXT_PUBLIC_PUBLIC_KEY as string);
 
-interface PaymentStatusProps {
-  paymentId?: string;
-  isApproved?: boolean;
-  inModal?: boolean;
-}
-
-export default function PaymentStatus({
-  paymentId: propPaymentId,
-  isApproved: propIsApproved,
-  inModal = false,
-}: PaymentStatusProps = {}) {
+export default function PaymentStatus() {
   const searchParams = useSearchParams();
   const { cartProducts, clearCart } = useCartStore();
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const hasFiredRef = useRef(false);
 
-  const paymentId = propPaymentId || (searchParams.get("id") as string);
-  const isApproved =
-    propIsApproved !== undefined ? propIsApproved : searchParams.has("ok");
-
-  // Obtenemos el orderId de la URL (asegurate de que tu backend redirija con ?orderId=...)
-  const orderId = searchParams.get("orderId");
-
-  const initialization = { paymentId };
-
-  const customization = {
-    backUrls: {
-      error: `${process.env.NEXT_PUBLIC_URL}`,
-      return: process.env.NEXT_PUBLIC_URL,
-    },
-    visual: { showExternalReference: true },
-  };
-
-  const totalAmount = useMemo(() => {
-    return cartProducts.reduce(
-      (total, product) => total + product.price * product.quantity,
-      0,
-    );
-  }, [cartProducts]);
+  // Our own redirect uses ?id=&ok; Mercado Pago's return URL uses
+  // ?payment_id=&status=approved
+  const paymentId =
+    searchParams.get("id") || searchParams.get("payment_id") || "";
+  const mpStatus =
+    searchParams.get("status") || searchParams.get("collection_status");
+  const isApproved = searchParams.has("ok") || mpStatus === "approved";
+  const isPending =
+    !isApproved && (mpStatus === "pending" || mpStatus === "in_process");
+  const orderId =
+    searchParams.get("orderId") || searchParams.get("external_reference");
 
   useEffect(() => {
-    // Solo disparamos si está aprobado, no se disparó antes, Y TENEMOS ORDER ID
-    if (isApproved && !hasFiredRef.current && orderId) {
-      hasFiredRef.current = true;
+    if (hasFiredRef.current || !orderId) return;
+    if (!isApproved && !isPending) return;
+    hasFiredRef.current = true;
 
-      setIsModalOpen(true);
-
-      // ---------------------------------------------------------
-      // 🔥 ACÁ ESTÁ LA CLAVE DE LA DEDUPLICACIÓN
-      // ---------------------------------------------------------
+    if (isApproved) {
       fbq(
         "track",
         "Purchase",
         {
-          value: totalAmount,
+          value: cartProducts.reduce((t, p) => t + p.price * p.quantity, 0),
           currency: "ARS",
           contents: cartProducts.map((p) => ({
             id: p.id,
             quantity: p.quantity,
             item_price: p.price,
           })),
-          content_ids: cartProducts.map((p) => p.id), // Recomendado agregar esto
+          content_ids: cartProducts.map((p) => p.id),
           content_type: "product",
         },
-        // 👇 ESTE TERCER ARGUMENTO ES EL QUE VINCULA CON EL SERVIDOR
         { eventID: orderId.toString() },
       );
-      // ---------------------------------------------------------
-
-      clearCart();
     }
-  }, [isApproved, totalAmount, cartProducts, clearCart, orderId]);
 
-  const handleCloseModal = useCallback(() => {
-    setIsModalOpen(false);
-  }, []);
-
-  const onError = (err: any) => console.log(err);
-
-  const statusContent = (
-    <>
-      <PaymentConfirmationModal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        orderId={orderId ? parseInt(orderId) : null}
-      />
-      <StatusScreen
-        initialization={initialization}
-        customization={customization}
-        onError={onError}
-      />
-    </>
-  );
-
-  if (inModal) {
-    return statusContent;
-  }
+    // The order already exists with its address: the cart is done either way
+    clearCart();
+  }, [isApproved, isPending, cartProducts, clearCart, orderId]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <Card className="w-full max-w-lg bg-white">
-        <CardContent className="p-0 text-center">{statusContent}</CardContent>
-      </Card>
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col gap-4 px-4 py-6">
+      {orderId && (isApproved || isPending) && (
+        <div
+          className={`flex gap-3 rounded-2xl border p-4 ${
+            isApproved
+              ? "border-emerald-200 bg-emerald-50"
+              : "border-amber-200 bg-amber-50"
+          }`}
+        >
+          {isApproved ? (
+            <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
+          ) : (
+            <Clock className="h-6 w-6 shrink-0 text-amber-600" />
+          )}
+          <div className="text-sm">
+            <p className="font-semibold text-gray-900">
+              {isApproved
+                ? `¡Listo! Tu pedido #${orderId} está confirmado`
+                : `Tu pedido #${orderId} está reservado`}
+            </p>
+            <p className="mt-1 text-gray-700">
+              {isApproved
+                ? "Ya tenemos tu dirección de envío. Te vamos a mandar el código de seguimiento de Correo Argentino cuando lo despachemos."
+                : "Apenas se acredite el pago, lo despachamos a la dirección que cargaste."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {paymentId && (
+        <div className="overflow-hidden rounded-2xl bg-white">
+          <StatusScreen
+            initialization={{ paymentId }}
+            customization={{
+              backUrls: {
+                error: `${process.env.NEXT_PUBLIC_URL}/cart`,
+                return: process.env.NEXT_PUBLIC_URL,
+              },
+              visual: { showExternalReference: true },
+            }}
+            onError={(err) => console.log(err)}
+          />
+        </div>
+      )}
+
+      <Link
+        href="/"
+        className="flex h-11 items-center justify-center rounded-full border border-gray-300 bg-white text-sm font-medium text-gray-700"
+      >
+        Volver a la tienda
+      </Link>
     </div>
   );
 }
