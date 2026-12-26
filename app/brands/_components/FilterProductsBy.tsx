@@ -14,15 +14,21 @@ import { cn } from "@/app/_lib/utils";
 interface FilterProductsByProps {
   onChange?: (order: "asc" | "desc", filterBy: "price" | "name") => void;
   className?: string;
+  /** Adds a "Más relevantes" option, used for search results. */
+  relevance?: { active: boolean; onChange: (active: boolean) => void };
 }
 
 export default function FilterProductsBy({
   onChange,
   className,
+  relevance,
 }: FilterProductsByProps) {
   const { selectedOption, selectedFilter, setFilter } = useFilterStore();
 
   const handleChange = (value: string) => {
+    relevance?.onChange(value === "relevance");
+    if (value === "relevance") return;
+
     const [filterBy, order] = value.split("-") as [
       "price" | "name",
       "asc" | "desc",
@@ -33,7 +39,9 @@ export default function FilterProductsBy({
 
   return (
     <Select
-      value={`${selectedFilter}-${selectedOption}`}
+      value={
+        relevance?.active ? "relevance" : `${selectedFilter}-${selectedOption}`
+      }
       onValueChange={handleChange}
     >
       <SelectTrigger
@@ -47,6 +55,7 @@ export default function FilterProductsBy({
         <SelectValue placeholder="Ordenar" />
       </SelectTrigger>
       <SelectContent align="end">
+        {relevance && <SelectItem value="relevance">Más relevantes</SelectItem>}
         <SelectItem value="price-asc">Menor precio</SelectItem>
         <SelectItem value="price-desc">Mayor precio</SelectItem>
         <SelectItem value="name-asc">Nombre: A - Z</SelectItem>

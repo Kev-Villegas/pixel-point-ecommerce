@@ -146,7 +146,7 @@ function ProductsContent() {
         )}
       </header>
 
-      <ProductResults key={query} products={products} />
+      <ProductResults key={query} products={products} ranked={!!query} />
     </section>
   );
 }

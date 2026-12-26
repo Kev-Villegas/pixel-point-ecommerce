@@ -14,7 +14,12 @@ interface SearchProductStore {
 }
 
 export const useSearchProductStore = create<SearchProductStore>((set) => {
+  // Responses can arrive out of order while typing: only the last one counts.
+  let lastRequest = 0;
+
   const handleSearch = async (query: string) => {
+    const request = ++lastRequest;
+
     if (query.trim() === "") {
       set({ searchResults: [], isSearching: false });
       return;
@@ -30,8 +35,10 @@ export const useSearchProductStore = create<SearchProductStore>((set) => {
         },
       );
 
+      if (request !== lastRequest) return;
       set({ searchResults: response.data, isSearching: false });
     } catch (error) {
+      if (request !== lastRequest) return;
       console.error("Error al buscar productos:", error);
       set({ searchResults: [], isSearching: false });
     }

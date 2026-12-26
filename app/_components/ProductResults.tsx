@@ -14,6 +14,8 @@ interface ProductResultsProps {
   products: ProductBase[];
   /** Show brand chips to narrow results (hidden when there is a single brand). */
   showBrandFilter?: boolean;
+  /** Products come sorted by relevance: keep that order until the user picks another. */
+  ranked?: boolean;
 }
 
 function Chip({
@@ -45,10 +47,12 @@ function Chip({
 export default function ProductResults({
   products,
   showBrandFilter = true,
+  ranked = false,
 }: ProductResultsProps) {
   const { selectedOption, selectedFilter } = useFilterStore();
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [brand, setBrand] = useState<string | null>(null);
+  const [byRelevance, setByRelevance] = useState(ranked);
 
   const brands = useMemo(() => {
     const counts = new Map<string, number>();
@@ -67,8 +71,16 @@ export default function ProductResults({
     const filtered = products.filter(
       (p) => (!onlyInStock || p.stock > 0) && (!brand || p.brand === brand),
     );
+    if (byRelevance) return filtered;
     return sortProducts(filtered, selectedFilter, selectedOption);
-  }, [products, onlyInStock, brand, selectedFilter, selectedOption]);
+  }, [
+    products,
+    onlyInStock,
+    brand,
+    byRelevance,
+    selectedFilter,
+    selectedOption,
+  ]);
 
   const hasActiveFilters = onlyInStock || brand !== null;
   const clearFilters = () => {
@@ -101,7 +113,13 @@ export default function ProductResults({
               </Chip>
             ))}
         </div>
-        <FilterProductsBy />
+        <FilterProductsBy
+          relevance={
+            ranked
+              ? { active: byRelevance, onChange: setByRelevance }
+              : undefined
+          }
+        />
       </div>
 
       <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
