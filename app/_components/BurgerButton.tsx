@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 import { signOut, useSession } from "next-auth/react";
 import { PRODUCT_CATEGORIES } from "../_utils/categories";
 import { useAuthModal } from "../_hooks/useAuthModal";

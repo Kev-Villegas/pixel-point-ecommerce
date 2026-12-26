@@ -5,7 +5,7 @@ import CartInfo from "./navbar/CartInfo";
 import SearchInput from "./navbar/SearchInput";
 import UserDropDownMenu from "./UserDropDownMenu";
 import BurgerButton from "./BurgerButton";
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 import { useSession } from "next-auth/react";
 import {
   DropdownMenu,

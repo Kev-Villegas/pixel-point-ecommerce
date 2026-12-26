@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR from "swr";
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 import { Button } from "@/app/_components/ui/button";
 import { Separator } from "@/app/_components/ui/separator";
 import { ExternalLink, Package, Truck } from "lucide-react";
@@ -131,6 +131,7 @@ export function OrderDetails({ orderId }: { orderId: string }) {
                         }
                         alt={product.name}
                         fill
+                        sizes="64px"
                         className="object-cover"
                       />
                     </div>

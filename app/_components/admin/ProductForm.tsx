@@ -1,6 +1,6 @@
 "use client";
 import axios from "axios";
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 import { CldUploadButton } from "next-cloudinary";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";

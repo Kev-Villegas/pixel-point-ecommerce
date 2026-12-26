@@ -2,7 +2,7 @@
 import { useSearchProductStore } from "@/store/useSearchProductStore";
 import debounce from "lodash.debounce";
 import { Search, X } from "lucide-react";
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from "react";

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 import { useState, useEffect } from "react";
 import { Card } from "@/app/_components/ui/card";
 import { useCartStore } from "@/store/useCartStore";

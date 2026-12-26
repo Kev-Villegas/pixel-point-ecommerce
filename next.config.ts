@@ -21,18 +21,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-        pathname: "/df11ucbfe/image/upload/v*/pixelpoint/*",
-      },
-      {
-        protocol: "https",
-        hostname: "cdn.atacadoconnect.com",
-        pathname: "/**",
-      },
-    ],
+    // Las imágenes no pasan por el optimizador de Vercel (ver AppImage.tsx).
+    loader: "custom",
+    // Pocos anchos: cada uno es una transformación distinta en Cloudinary.
+    deviceSizes: [640, 1080],
+    imageSizes: [96, 192, 384],
   },
   compiler: {
     emotion: false,

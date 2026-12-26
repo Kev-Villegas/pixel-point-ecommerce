@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 import { useRef, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { m, AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
@@ -55,7 +55,7 @@ const banners = [
     accentColor: "bg-emerald-500",
     textColor: "text-emerald-500",
     buttonColor: "bg-emerald-500 hover:bg-emerald-600",
-    imagePath: "/banner/accessories.webp",
+    imagePath: "/banner/accessories-700.webp",
     imageAlt: "Accesorios para smartphone disponibles pronto",
   },
 ];

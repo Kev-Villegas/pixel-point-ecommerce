@@ -2,7 +2,7 @@
 import { Button } from "@/app/_components/ui/button";
 import { m } from "framer-motion";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 
 interface images {
   id: number;
@@ -46,6 +46,7 @@ export function CartProductItem({
                 src={product.images[0].url}
                 alt={product.name}
                 fill
+                sizes="64px"
                 className="object-cover"
               />
             </div>
@@ -103,6 +104,7 @@ export function CartProductItem({
               src={product.images[0].url}
               alt={product.name}
               fill
+              sizes="80px"
               className="object-cover"
             />
           </div>

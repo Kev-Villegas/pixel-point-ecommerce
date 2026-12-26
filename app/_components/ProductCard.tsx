@@ -1,7 +1,7 @@
 "use client";
 import axios from "axios";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/app/_components/AppImage";
 import { useState } from "react";
 import { useLikes } from "@/app/_hooks/useLikes";
 import { useCartStore } from "@/store/useCartStore";
