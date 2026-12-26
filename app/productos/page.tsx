@@ -1,14 +1,10 @@
-"use client";
-
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import axios from "axios";
+import { Suspense } from "react";
 import Link from "next/link";
 import { PackageSearch, SearchX } from "lucide-react";
 import ProductResults from "@/app/_components/ProductResults";
 import { ProductGridSkeleton } from "@/app/_components/ProductGrid";
 import { Skeleton } from "@/app/_components/ui/skeleton";
-import { ProductBase } from "@/types/types";
+import { findProducts, listProducts } from "@/app/_lib/products";
 
 const SUGGESTIONS = ["iPhone", "Samsung", "Xiaomi", "Motorola", "PlayStation"];
 
@@ -27,50 +23,8 @@ function ProductsSkeleton() {
   );
 }
 
-function ProductsContent() {
-  const searchParams = useSearchParams();
-  const query = (searchParams.get("q") || "").trim();
-
-  const [products, setProducts] = useState<ProductBase[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    setIsLoading(true);
-    setError(null);
-
-    const url = query
-      ? `/api/products/search?q=${encodeURIComponent(query)}`
-      : "/api/products";
-
-    axios
-      .get<ProductBase[]>(url)
-      .then((res) => setProducts(res.data))
-      .catch((err) => {
-        console.error("Error al cargar productos:", err);
-        setError("Ocurrió un error al buscar los productos.");
-      })
-      .finally(() => setIsLoading(false));
-  }, [query, reloadKey]);
-
-  if (isLoading) {
-    return <ProductsSkeleton />;
-  }
-
-  if (error) {
-    return (
-      <section className="mx-auto flex min-h-[60vh] flex-col items-center justify-center px-4 py-8 text-center">
-        <p className="text-base text-red-600">{error}</p>
-        <button
-          onClick={() => setReloadKey((k) => k + 1)}
-          className="mt-4 h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground"
-        >
-          Reintentar
-        </button>
-      </section>
-    );
-  }
+async function ProductsContent({ query }: { query: string }) {
+  const products = query ? await findProducts(query) : await listProducts();
 
   if (products.length === 0) {
     return (
@@ -151,10 +105,21 @@ function ProductsContent() {
   );
 }
 
-export default function ProductosPage() {
+export default async function ProductosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const { q } = await searchParams;
+  const query = ((Array.isArray(q) ? q[0] : q) ?? "").trim().slice(0, 100);
+
+  // El catálogo va completo en el HTML, sin Suspense, para que lo lean los bots
+  // que no ejecutan JavaScript. La búsqueda es más lenta: muestra el esqueleto.
+  if (!query) return <ProductsContent query="" />;
+
   return (
-    <Suspense fallback={<ProductsSkeleton />}>
-      <ProductsContent />
+    <Suspense key={query} fallback={<ProductsSkeleton />}>
+      <ProductsContent query={query} />
     </Suspense>
   );
 }

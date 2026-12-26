@@ -1,5 +1,6 @@
 import { db } from "@/app/_lib/prisma";
 import { auth } from "@/app/_lib/auth";
+import { productOrderBy } from "@/app/_lib/products";
 import { NextRequest, NextResponse } from "next/server";
 import { formatPropertiesForPrisma } from "@/app/_utils/productHelpers";
 
@@ -13,22 +14,6 @@ export async function GET(req: NextRequest) {
   const sort = req.nextUrl.searchParams.get("sort");
 
   try {
-    let orderBy: any[] = [];
-
-    // primero ordenamos por stock (productos sin stock al final)
-    orderBy.push({
-      stock: "desc", // mayores valores (stock > 0) primero
-    });
-
-    // después aplicamos el orden elegido
-    if (sort === "mostSold") {
-      orderBy.push({ orderItems: { _count: "desc" } });
-    } else if (sort === "mostLiked") {
-      orderBy.push({ likes: { _count: "desc" } });
-    } else {
-      orderBy.push({ createdAt: "desc" });
-    }
-
     const products = await db.product.findMany({
       // where: {
       //   stock: {
@@ -42,7 +27,7 @@ export async function GET(req: NextRequest) {
           ? { where: { user: { email: userEmail } }, select: { id: true } }
           : false,
       },
-      orderBy,
+      orderBy: productOrderBy(sort),
       // take: 10,
     });
 

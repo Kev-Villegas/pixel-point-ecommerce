@@ -7,15 +7,10 @@ import { useCartStore } from "@/store/useCartStore";
 import { Button } from "@/app/_components/ui/button";
 import ProductDescription from "./ProductDescription";
 import TrustBadges from "./TrustBadges";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { m, AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
-import { Skeleton } from "@/app/_components/ui/skeleton";
 import { Separator } from "@/app/_components/ui/separator";
-import {
-  Product as PrismaProduct,
-  Image as PrismaImage,
-  Properties as PrismaProperties,
-} from "@prisma/client";
+import type { ProductDetails } from "@/app/_lib/products";
 import {
   Battery,
   Cpu,
@@ -47,7 +42,7 @@ import {
   Clock,
 } from "lucide-react";
 import ProductList from "@/app/_components/ProductList";
-import { fbq } from "@/app/_utils/pixel";
+import { fbq, fbqWhenReady } from "@/app/_utils/pixel";
 
 // Helper functions for dynamic specs
 const getIconByKey = (key: string) => {
@@ -139,89 +134,27 @@ const getLabelByKey = (key: string) => {
   return map[key.toLowerCase()] || key;
 };
 
-interface Product extends PrismaProduct {
-  images: PrismaImage[];
-  properties: PrismaProperties & { specs?: Record<string, string> };
-}
-
-const ProductDetailsPage = () => {
-  const { id } = useParams();
+const ProductDetailsPage = ({ product }: { product: ProductDetails }) => {
   const router = useRouter();
   const { addProduct } = useCartStore();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(
+    product.images[0]?.url ?? null,
+  );
   const [isAdding, setIsAdding] = useState(false);
 
-  useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        const res = await fetch(`/api/products/${id}`);
-        if (!res.ok) throw new Error("Producto no encontrado");
-
-        const data = await res.json();
-        setProduct(data);
-        setSelectedImage(data.images[0]?.url || null);
-
-        fbq("track", "ViewContent", {
-          content_ids: [data.id],
-          content_type: "product",
-          value: data.price,
-          currency: "ARS",
-        });
-      } catch (error) {
-        console.error(error);
-        router.push("/404");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProduct();
-  }, [id, router]);
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6 lg:px-8">
-        {/* Contenedor principal: imagen + detalles */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {/* Imagen principal y miniaturas */}
-          <div className="flex flex-col">
-            <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100 md:aspect-auto md:h-[400px]">
-              <Skeleton className="h-full w-full" />
-            </div>
-            <div className="mt-4 flex flex-wrap justify-start gap-2">
-              {[...Array(4)].map((_, idx) => (
-                <Skeleton key={idx} className="h-20 w-20 rounded bg-gray-200" />
-              ))}
-            </div>
-          </div>
-
-          {/* Detalles del producto */}
-          <div className="space-y-2">
-            <Skeleton className="h-10 w-3/5 bg-gray-200" /> {/* Nombre */}
-            <div className="flex items-center gap-2">
-              <Skeleton className="h-5 w-20 bg-gray-200" /> {/* Marca */}
-              <Skeleton className="h-5 w-5 rounded-full bg-gray-200" />
-            </div>
-            <Skeleton className="h-20 w-full bg-gray-200" /> {/* Descripción */}
-            <Skeleton className="h-10 w-1/4 bg-gray-200" /> {/* Precio */}
-            <Skeleton className="h-6 w-1/6 bg-gray-200" /> {/* Stock */}
-            <div className="mt-4 flex gap-3">
-              <Skeleton className="h-12 w-1/2 rounded-md bg-gray-200" />{" "}
-              <Skeleton className="h-12 w-1/2 rounded-md bg-gray-200" />{" "}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!product) {
-    return null;
-  }
+  useEffect(
+    () =>
+      fbqWhenReady("track", "ViewContent", {
+        content_ids: [product.id],
+        content_type: "product",
+        value: product.price,
+        currency: "ARS",
+      }),
+    [product.id, product.price],
+  );
 
   const {
+    id,
     name,
     description,
     price,
@@ -238,7 +171,7 @@ const ProductDetailsPage = () => {
 
     setIsAdding(true);
     addProduct({
-      id: Number(id),
+      id,
       name,
       price,
       brand,
@@ -253,7 +186,7 @@ const ProductDetailsPage = () => {
       updatedAt,
     });
     fbq("track", "AddToCart", {
-      content_ids: [Number(id)],
+      content_ids: [id],
       value: price,
       currency: "ARS",
     });
@@ -275,7 +208,7 @@ const ProductDetailsPage = () => {
         <div className="flex flex-col">
           <div className="relative aspect-square w-full overflow-hidden rounded-lg md:aspect-auto md:h-[400px]">
             <LazyMotion features={domAnimation}>
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 <m.div
                   key={selectedImage}
                   initial={{ opacity: 0, scale: 0.95 }}
@@ -298,7 +231,7 @@ const ProductDetailsPage = () => {
           </div>
 
           <div className="hide-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-            {images.map((image: PrismaImage, index: number) => (
+            {images.map((image, index) => (
               <button
                 key={index}
                 type="button"
@@ -392,7 +325,7 @@ const ProductDetailsPage = () => {
               // but assuming we can import it or reproduce the logic.
               // Let's rely on the previous logic style but merged.
 
-              const { id, productId, specs, ...standardProps } = properties;
+              const { specs, ...standardProps } = properties ?? { specs: null };
               const specsObj = (specs as Record<string, string>) || {};
 
               // Filter nulls from standard props

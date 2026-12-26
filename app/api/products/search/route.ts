@@ -1,5 +1,5 @@
 import { db } from "@/app/_lib/prisma";
-import { searchProducts } from "@/app/_utils/productSearch";
+import { findProducts } from "@/app/_lib/products";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -15,39 +15,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(products);
     }
 
-    // Rank over the text columns only, then load the full rows that matched.
-    const candidates = await db.product.findMany({
-      select: {
-        id: true,
-        name: true,
-        brand: true,
-        description: true,
-        category: true,
-        stock: true,
-        price: true,
-        properties: { select: { model: true } },
-      },
-    });
-
-    const ids = searchProducts(
-      candidates.map(({ properties, ...product }) => ({
-        ...product,
-        model: properties?.model,
-      })),
-      query,
-    ).map((product) => product.id);
-
-    if (ids.length === 0) return NextResponse.json([]);
-
-    const products = await db.product.findMany({
-      where: { id: { in: ids } },
-      include: { images: true },
-    });
-
-    const position = new Map(ids.map((id, i) => [id, i]));
-    products.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
-
-    return NextResponse.json(products);
+    return NextResponse.json(await findProducts(query));
   } catch (error) {
     console.error("Error in search.ts:", error);
 

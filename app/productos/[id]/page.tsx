@@ -1,56 +1,51 @@
-import ProductDetailsPage from "../_components/ProductDetailsPage";
 import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getProductById } from "@/app/_lib/products";
+import { productJsonLd, serializeJsonLd } from "@/app/_utils/productJsonLd";
+import ProductDetailsPage from "../_components/ProductDetailsPage";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const resolvedParams = await params;
-  const id = resolvedParams.id;
+type Props = { params: Promise<{ id: string }> };
 
-  const producto = await fetch(
-    `https://pixel-point.com.ar/api/products/${id}`,
-    {
-      cache: "no-store",
-    },
-  ).then((res) => res.json());
+const productUrl = (id: number) =>
+  `${process.env.NEXT_PUBLIC_URL}/productos/${id}`;
 
-  const primeraImagen = producto.images?.[0]?.url;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const product = await getProductById((await params).id);
+  if (!product) return { title: "Producto no encontrado - Pixel Point" };
 
-  const imagenUrl = primeraImagen?.startsWith("http")
-    ? primeraImagen
-    : `https://pixel-point.com.ar${primeraImagen}`;
+  const title = `${product.name} - Pixel Point`;
+  const image = product.images[0]?.url;
 
   return {
-    title: `${producto.name} - Pixel Point`,
-    description: producto.description,
+    title,
+    description: product.description,
     openGraph: {
-      title: `${producto.name} - Pixel Point`,
-      description: producto.description,
-      url: `https://pixel-point.com.ar/productos/${id}`,
+      title,
+      description: product.description,
+      url: productUrl(product.id),
       type: "website",
-      images: primeraImagen
-        ? [
-            {
-              url: imagenUrl,
-              width: 800,
-              height: 600,
-              alt: producto.name,
-            },
-          ]
+      images: image
+        ? [{ url: image, width: 800, height: 600, alt: product.name }]
         : [],
     },
   };
 }
 
-const ProductPage = () => {
-  return (
-    <div>
-      {/* <Header /> */}
-      <ProductDetailsPage />
-    </div>
-  );
-};
+export default async function ProductPage({ params }: Props) {
+  const product = await getProductById((await params).id);
+  if (!product) notFound();
 
-export default ProductPage;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            productJsonLd(product, productUrl(product.id)),
+          ),
+        }}
+      />
+      <ProductDetailsPage key={product.id} product={product} />
+    </>
+  );
+}
